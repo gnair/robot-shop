@@ -12,6 +12,7 @@ const mongoObjectID = require('mongodb').ObjectID;
 const redis = require('redis');
 const bodyParser = require('body-parser');
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const pino = require('pino');
 const expPino = require('express-pino-logger');
 
@@ -32,6 +33,13 @@ const expLogger = expPino({
 });
 
 const app = express();
+
+const usersLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 app.use(expLogger);
 
@@ -101,7 +109,7 @@ app.get('/check/:id', (req, res) => {
 });
 
 // return all users for debugging only
-app.get('/users', (req, res) => {
+app.get('/users', usersLimiter, (req, res) => {
     if(mongoConnected) {
         usersCollection.find().toArray().then((users) => {
             res.json(users);
