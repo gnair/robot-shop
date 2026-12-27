@@ -13,6 +13,7 @@ const bodyParser = require('body-parser');
 const express = require('express');
 const pino = require('pino');
 const expPino = require('express-pino-logger');
+const rateLimit = require('express-rate-limit');
 // Prometheus
 const promClient = require('prom-client');
 const Registry = promClient.Registry;
@@ -39,6 +40,13 @@ const expLogger = expPino({
 });
 
 const app = express();
+
+const deleteCartLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 app.use(expLogger);
 
@@ -98,7 +106,7 @@ app.get('/cart/:id', (req, res) => {
 });
 
 // delete cart with id
-app.delete('/cart/:id', (req, res) => {
+app.delete('/cart/:id', deleteCartLimiter, (req, res) => {
     redisClient.del(req.params.id, (err, data) => {
         if(err) {
             req.log.error('ERROR', err);
