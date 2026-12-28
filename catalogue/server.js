@@ -13,6 +13,7 @@ const bodyParser = require('body-parser');
 const express = require('express');
 const pino = require('pino');
 const expPino = require('express-pino-logger');
+const rateLimit = require('express-rate-limit');
 
 const logger = pino({
     level: 'info',
@@ -29,6 +30,13 @@ var collection;
 var mongoConnected = false;
 
 const app = express();
+
+const productsLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 1000,
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 app.use(expLogger);
 
@@ -64,7 +72,7 @@ app.get('/health', (req, res) => {
 });
 
 // all products
-app.get('/products', (req, res) => {
+app.get('/products', productsLimiter, (req, res) => {
     if(mongoConnected) {
         collection.find({}).toArray().then((products) => {
             res.json(products);
