@@ -359,7 +359,11 @@ function calcTax(total) {
 
 function getProduct(sku) {
     return new Promise((resolve, reject) => {
-        request('http://' + catalogueHost + ':8080/product/' + sku, (err, res, body) => {
+        if (typeof sku !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(sku)) {
+            resolve(null);
+            return;
+        }
+        request('http://' + catalogueHost + ':8080/product/' + encodeURIComponent(sku), (err, res, body) => {
             if(err) {
                 reject(err);
             } else if(res.statusCode != 200) {
